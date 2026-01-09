@@ -11,6 +11,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { Canvas } from '@/components/board/Canvas';
 import { Toolbar } from '@/components/board/Toolbar';
+import { PlaybackControls } from '@/components/board/PlaybackControls';
 import { CodePanel } from '@/components/editor/CodePanel';
 import { useCanvasStore, generateId } from '@/store/useCanvasStore';
 import { useYjsSync } from '@/hooks/useYjsSync';
@@ -131,7 +132,7 @@ export default function BoardPage() {
             <span className="text-blue-400">Algo</span>Canvas
           </h1>
           <span className="ml-4 text-xs text-gray-500 font-mono">
-            Phase 4 • Multiplayer
+            Phase 5 • Visualization
           </span>
         </div>
         
@@ -200,6 +201,9 @@ export default function BoardPage() {
           
           {/* Toolbar overlay */}
           <Toolbar />
+          
+          {/* Playback controls (appears after execution with traces) */}
+          <PlaybackControls />
         </div>
         
         {/* Code Panel (right side) */}

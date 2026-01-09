@@ -96,7 +96,10 @@ export const useExecutionStore = create<ExecutionStore>()((set, get) => ({
   executeCode: async () => {
     const { generatedCode } = get();
     
-    // Clear previous output
+    // Import playback store dynamically to avoid circular deps
+    const { usePlaybackStore } = await import('./usePlaybackStore');
+    
+    // Clear previous output and traces
     set({ 
       output: [], 
       error: null, 
@@ -104,6 +107,7 @@ export const useExecutionStore = create<ExecutionStore>()((set, get) => ({
       isRunning: true,
       executionTime: null,
     });
+    usePlaybackStore.getState().clearTraces();
     
     // Show loading message if Pyodide needs to be loaded
     if (!isPyodideLoaded()) {
@@ -124,12 +128,21 @@ export const useExecutionStore = create<ExecutionStore>()((set, get) => ({
         set({ error: result.error });
       }
       
+      // Pass traces to playback store
+      if (result.traces && result.traces.length > 0) {
+        usePlaybackStore.getState().setTraces(result.traces);
+      }
+      
       // Add execution summary
+      const traceInfo = result.traces?.length 
+        ? ` | ${result.traces.length} steps traced`
+        : '';
+      
       set((state) => ({
         output: [
           ...state.output,
           '',
-          `✅ Execution completed in ${result.executionTime.toFixed(0)}ms`,
+          `✅ Execution completed in ${result.executionTime.toFixed(0)}ms${traceInfo}`,
         ],
         executionTime: result.executionTime,
       }));
