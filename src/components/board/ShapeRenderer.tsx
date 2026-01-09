@@ -20,7 +20,11 @@ import type { CanvasElement } from '@/types/canvas';
 interface ShapeRendererProps {
   element: CanvasElement;
   isSelected: boolean;
+  isDraggable?: boolean;
   onClick?: (e: KonvaEventObject<MouseEvent>) => void;
+  onDragStart?: (e: KonvaEventObject<DragEvent>) => void;
+  onDragMove?: (e: KonvaEventObject<DragEvent>) => void;
+  onDragEnd?: (e: KonvaEventObject<DragEvent>) => void;
 }
 
 // =============================================================================
@@ -50,7 +54,7 @@ function VariableNodeRenderer({ element, isSelected }: VariableNodeRendererProps
   const padding = 8;
   
   return (
-    <Group x={element.x} y={element.y}>
+    <Group>
       {/* Selection outline */}
       {isSelected && (
         <Rect
@@ -136,7 +140,7 @@ function ClassNodeRenderer({ element, isSelected }: ClassNodeRendererProps) {
   const dividerY = headerHeight + element.properties.length * rowHeight + padding;
   
   return (
-    <Group x={element.x} y={element.y}>
+    <Group>
       {/* Selection outline */}
       {isSelected && (
         <Rect
@@ -227,7 +231,7 @@ interface RectangleRendererProps {
 
 function RectangleRenderer({ element, isSelected }: RectangleRendererProps) {
   return (
-    <Group x={element.x} y={element.y}>
+    <Group>
       {isSelected && (
         <Rect
           x={-4}
@@ -262,7 +266,7 @@ interface CircleRendererProps {
 
 function CircleRenderer({ element, isSelected }: CircleRendererProps) {
   return (
-    <Group x={element.x} y={element.y}>
+    <Group>
       {isSelected && (
         <Circle
           x={element.radiusX}
@@ -301,7 +305,7 @@ function ConnectorRenderer({ element, isSelected }: ConnectorRendererProps) {
   const points = element.points ?? [0, 0, 100, 100];
   
   return (
-    <Group x={element.x} y={element.y}>
+    <Group>
       <Line
         points={points}
         stroke={isSelected ? SELECTION_STROKE : '#64748b'}
@@ -345,7 +349,7 @@ function ScopeRenderer({ element, isSelected }: ScopeRendererProps) {
   };
   
   return (
-    <Group x={element.x} y={element.y}>
+    <Group>
       {isSelected && (
         <Rect
           x={-4}
@@ -383,7 +387,15 @@ function ScopeRenderer({ element, isSelected }: ScopeRendererProps) {
 // MAIN SHAPE RENDERER (Factory)
 // =============================================================================
 
-export function ShapeRenderer({ element, isSelected, onClick }: ShapeRendererProps) {
+export function ShapeRenderer({ 
+  element, 
+  isSelected, 
+  isDraggable = true,
+  onClick,
+  onDragStart,
+  onDragMove,
+  onDragEnd,
+}: ShapeRendererProps) {
   const handleClick = useCallback(
     (e: KonvaEventObject<MouseEvent>) => {
       onClick?.(e);
@@ -426,8 +438,14 @@ export function ShapeRenderer({ element, isSelected, onClick }: ShapeRendererPro
 
   return (
     <Group
+      x={element.x}
+      y={element.y}
+      draggable={isDraggable}
       onClick={handleClick}
       onTap={handleTap}
+      onDragStart={onDragStart}
+      onDragMove={onDragMove}
+      onDragEnd={onDragEnd}
     >
       {renderShape()}
     </Group>

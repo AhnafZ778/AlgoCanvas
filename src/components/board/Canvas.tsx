@@ -163,6 +163,29 @@ export function Canvas({ className }: CanvasProps) {
     [selectElement]
   );
 
+  const handleElementDragStart = useCallback(
+    (id: string, e: KonvaEventObject<DragEvent>) => {
+      e.cancelBubble = true;
+      // Select the element when dragging starts
+      if (!selectedIds.has(id)) {
+        selectElement(id);
+      }
+    },
+    [selectedIds, selectElement]
+  );
+
+  const handleElementDragEnd = useCallback(
+    (id: string, e: KonvaEventObject<DragEvent>) => {
+      const node = e.target;
+      const updateElement = useCanvasStore.getState().updateElement;
+      updateElement(id, {
+        x: node.x(),
+        y: node.y(),
+      });
+    },
+    []
+  );
+
   // ---------------------------------------------------------------------------
   // CURSOR STYLE
   // ---------------------------------------------------------------------------
@@ -223,7 +246,10 @@ export function Canvas({ className }: CanvasProps) {
                 key={element.id}
                 element={element}
                 isSelected={selectedIds.has(element.id)}
+                isDraggable={tool === 'select'}
                 onClick={(e) => handleElementClick(element.id, e)}
+                onDragStart={(e) => handleElementDragStart(element.id, e)}
+                onDragEnd={(e) => handleElementDragEnd(element.id, e)}
               />
             ))}
           </Layer>
