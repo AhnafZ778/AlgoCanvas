@@ -165,7 +165,15 @@ export const usePlaybackStore = create<PlaybackStore>()((set, get) => ({
   },
 
   clearTraces: () => {
-    set(initialState);
+    // Preserve lineToElement mapping - only clear traces and playback state
+    set({
+      traces: [],
+      currentStep: 0,
+      isPlaying: false,
+      playbackSpeed: 1,
+      hasTraces: false,
+      // Note: lineToElement is NOT reset here - it's set by CodePanel
+    });
   },
 
   getCurrentTrace: () => {

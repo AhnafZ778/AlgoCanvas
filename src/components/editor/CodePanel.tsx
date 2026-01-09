@@ -5,17 +5,20 @@
  * 
  * Displays generated Python code from canvas elements.
  * Executes code using Pyodide (Python in WebAssembly).
+ * Highlights current execution line during playback.
  */
 
-import React, { useEffect, useMemo } from 'react';
-import Editor, { loader } from '@monaco-editor/react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import Editor, { loader, type OnMount } from '@monaco-editor/react';
+import type { editor } from 'monaco-editor';
 import { Play, Square, RotateCcw, Copy, Check, Loader2 } from 'lucide-react';
 
 import { useCanvasStore } from '@/store/useCanvasStore';
 import { useExecutionStore } from '@/store/useExecutionStore';
-import { transpileToCode } from '@/lib/ast/transpiler';
+import { usePlaybackStore } from '@/store/usePlaybackStore';
+import { transpileWithLocations } from '@/lib/ast/transpiler';
 
-// Configure Monaco to use stable CDN version without problematic dependencies
+// Configure Monaco to use stable CDN version
 loader.config({
   paths: {
     vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.44.0/min/vs',
@@ -27,7 +30,6 @@ loader.config({
 // =============================================================================
 
 interface CodePanelProps {
-  /** Width of the panel in pixels */
   width?: number;
 }
 
@@ -37,6 +39,8 @@ interface CodePanelProps {
 
 export function CodePanel({ width = 400 }: CodePanelProps) {
   const [copied, setCopied] = React.useState(false);
+  const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
+  const decorationsRef = useRef<string[]>([]);
   
   // Canvas state
   const elements = useCanvasStore((state) => state.elements);
@@ -51,6 +55,11 @@ export function CodePanel({ width = 400 }: CodePanelProps) {
   const clearOutput = useExecutionStore((state) => state.clearOutput);
   const executeCode = useExecutionStore((state) => state.executeCode);
   
+  // Playback state for line highlighting
+  const currentTrace = usePlaybackStore((state) => state.getCurrentTrace());
+  const hasTraces = usePlaybackStore((state) => state.hasTraces);
+  const setLineMapping = usePlaybackStore((state) => state.setLineMapping);
+  
   // Regenerate code when elements change
   const elementsArray = useMemo(
     () => Array.from(elements.values()),
@@ -58,9 +67,57 @@ export function CodePanel({ width = 400 }: CodePanelProps) {
   );
   
   useEffect(() => {
-    const code = transpileToCode(elementsArray);
+    // Use transpileWithLocations to get both code and line mappings
+    const { code, locations } = transpileWithLocations(elementsArray);
     setGeneratedCode(code);
-  }, [elementsArray, setGeneratedCode]);
+    
+    // Build line-to-element mapping for playback highlighting
+    const lineMapping = new Map<number, string>();
+    for (const loc of locations) {
+      // Map each line in the element's range to the element ID
+      for (let line = loc.startLine; line <= loc.endLine; line++) {
+        lineMapping.set(line, loc.elementId);
+      }
+    }
+    setLineMapping(lineMapping);
+  }, [elementsArray, setGeneratedCode, setLineMapping]);
+  
+  // Handle editor mount
+  const handleEditorMount: OnMount = (editor) => {
+    editorRef.current = editor;
+  };
+  
+  // Highlight current line during playback
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    
+    if (hasTraces && currentTrace) {
+      // Add line highlight decoration
+      const newDecorations = editor.deltaDecorations(decorationsRef.current, [
+        {
+          range: {
+            startLineNumber: currentTrace.lineNo,
+            startColumn: 1,
+            endLineNumber: currentTrace.lineNo,
+            endColumn: 1,
+          },
+          options: {
+            isWholeLine: true,
+            className: 'line-highlight-yellow',
+            glyphMarginClassName: 'line-glyph-active',
+          },
+        },
+      ]);
+      decorationsRef.current = newDecorations;
+      
+      // Scroll to the line
+      editor.revealLineInCenter(currentTrace.lineNo);
+    } else {
+      // Clear decorations
+      decorationsRef.current = editor.deltaDecorations(decorationsRef.current, []);
+    }
+  }, [currentTrace, hasTraces]);
   
   // Copy to clipboard
   const handleCopy = async () => {
@@ -80,6 +137,19 @@ export function CodePanel({ width = 400 }: CodePanelProps) {
       className="flex flex-col h-full bg-[#1e1e2e] border-l border-white/10"
       style={{ width }}
     >
+      {/* Custom styles for line highlighting */}
+      <style jsx global>{`
+        .line-highlight-yellow {
+          background-color: rgba(255, 214, 0, 0.25) !important;
+          border-left: 3px solid #ffd600 !important;
+        }
+        .line-glyph-active {
+          background-color: #ffd600;
+          border-radius: 50%;
+          margin-left: 5px;
+        }
+      `}</style>
+      
       {/* Header */}
       <div className="flex items-center justify-between h-10 px-3 bg-[#1a1a2e] border-b border-white/10">
         <span className="text-sm font-medium text-gray-300">
@@ -123,6 +193,7 @@ export function CodePanel({ width = 400 }: CodePanelProps) {
           language="python"
           theme="vs-dark"
           value={generatedCode}
+          onMount={handleEditorMount}
           options={{
             readOnly: true,
             minimap: { enabled: false },
@@ -135,6 +206,7 @@ export function CodePanel({ width = 400 }: CodePanelProps) {
             renderLineHighlight: 'none',
             overviewRulerBorder: false,
             hideCursorInOverviewRuler: true,
+            glyphMargin: true,
             scrollbar: {
               vertical: 'auto',
               horizontal: 'hidden',

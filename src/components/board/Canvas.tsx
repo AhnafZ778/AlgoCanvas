@@ -18,6 +18,7 @@ import type { KonvaEventObject } from 'konva/lib/Node';
 import type Konva from 'konva';
 
 import { useCanvasStore, createTransientState, type TransientState } from '@/store/useCanvasStore';
+import { usePlaybackStore } from '@/store/usePlaybackStore';
 import { LayerGrid } from './LayerGrid';
 import { ShapeRenderer } from './ShapeRenderer';
 
@@ -55,6 +56,19 @@ export function Canvas({ className }: CanvasProps) {
   const zoomToPoint = useCanvasStore((state) => state.zoomToPoint);
   const selectElement = useCanvasStore((state) => state.selectElement);
   const deselectAll = useCanvasStore((state) => state.deselectAll);
+  
+  // Playback store for highlighting during execution
+  // Need to select primitive values for proper reactivity
+  const currentStep = usePlaybackStore((state) => state.currentStep);
+  const traces = usePlaybackStore((state) => state.traces);
+  const lineToElement = usePlaybackStore((state) => state.lineToElement);
+  
+  // Compute highlighted element ID from playback state
+  const highlightedElementId = React.useMemo(() => {
+    const trace = traces[currentStep];
+    if (!trace) return null;
+    return lineToElement.get(trace.lineNo) ?? null;
+  }, [traces, currentStep, lineToElement]);
 
   // ---------------------------------------------------------------------------
   // RESIZE HANDLING
@@ -246,6 +260,7 @@ export function Canvas({ className }: CanvasProps) {
                 key={element.id}
                 element={element}
                 isSelected={selectedIds.has(element.id)}
+                isHighlighted={highlightedElementId === element.id}
                 isDraggable={tool === 'select'}
                 onClick={(e) => handleElementClick(element.id, e)}
                 onDragStart={(e) => handleElementDragStart(element.id, e)}

@@ -20,6 +20,7 @@ import type { CanvasElement } from '@/types/canvas';
 interface ShapeRendererProps {
   element: CanvasElement;
   isSelected: boolean;
+  isHighlighted?: boolean; // Glow effect during playback
   isDraggable?: boolean;
   onClick?: (e: KonvaEventObject<MouseEvent>) => void;
   onDragStart?: (e: KonvaEventObject<DragEvent>) => void;
@@ -390,6 +391,7 @@ function ScopeRenderer({ element, isSelected }: ScopeRendererProps) {
 export function ShapeRenderer({ 
   element, 
   isSelected, 
+  isHighlighted = false,
   isDraggable = true,
   onClick,
   onDragStart,
@@ -436,6 +438,10 @@ export function ShapeRenderer({
     }
   };
 
+  // Get element dimensions for glow effect
+  const width = 'width' in element ? element.width : 100;
+  const height = 'height' in element ? element.height : 100;
+
   return (
     <Group
       x={element.x}
@@ -447,6 +453,22 @@ export function ShapeRenderer({
       onDragMove={onDragMove}
       onDragEnd={onDragEnd}
     >
+      {/* Highlight glow effect (appears during playback) */}
+      {isHighlighted && (
+        <Rect
+          x={-8}
+          y={-8}
+          width={width + 16}
+          height={height + 16}
+          cornerRadius={12}
+          fill="transparent"
+          stroke="#ffd600"
+          strokeWidth={3}
+          shadowColor="#ffd600"
+          shadowBlur={20}
+          shadowOpacity={0.8}
+        />
+      )}
       {renderShape()}
     </Group>
   );
