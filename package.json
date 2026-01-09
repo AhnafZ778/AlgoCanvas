@@ -18,6 +18,8 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-konva": "^19.2.1",
+    "y-websocket": "^3.0.0",
+    "yjs": "^13.6.29",
     "zustand": "^5.0.9"
   },
   "devDependencies": {

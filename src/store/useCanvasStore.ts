@@ -63,6 +63,7 @@ interface CanvasActions {
   updateElement: (id: string, updates: Partial<CanvasElement>) => void;
   removeElement: (id: string) => void;
   clearElements: () => void;
+  setElements: (elements: Map<string, CanvasElement>) => void; // For Yjs sync
   
   // Selection actions
   selectElement: (id: string, addToSelection?: boolean) => void;
@@ -175,6 +176,12 @@ export const useCanvasStore = create<CanvasStore>()(
       set((state) => {
         state.elements.clear();
         state.selectedIds.clear();
+      });
+    },
+
+    setElements: (newElements) => {
+      set((state) => {
+        state.elements = newElements;
       });
     },
 
