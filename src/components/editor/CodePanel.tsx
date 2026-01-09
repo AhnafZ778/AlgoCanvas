@@ -8,12 +8,19 @@
  */
 
 import React, { useEffect, useMemo } from 'react';
-import Editor from '@monaco-editor/react';
+import Editor, { loader } from '@monaco-editor/react';
 import { Play, Square, RotateCcw, Copy, Check, Loader2 } from 'lucide-react';
 
 import { useCanvasStore } from '@/store/useCanvasStore';
 import { useExecutionStore } from '@/store/useExecutionStore';
 import { transpileToCode } from '@/lib/ast/transpiler';
+
+// Configure Monaco to use stable CDN version without problematic dependencies
+loader.config({
+  paths: {
+    vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.44.0/min/vs',
+  },
+});
 
 // =============================================================================
 // TYPES
